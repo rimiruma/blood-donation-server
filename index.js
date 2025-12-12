@@ -291,26 +291,54 @@ async function run() {
 
     // Update Donation Request Status
     app.patch('/donation-requests/:id/status', async (req, res) => {
-  const { id } = req.params;
-  const { status } = req.body;
+      const { id } = req.params;
+      const { status } = req.body;
 
-  if (!['done', 'canceled', 'pending', 'inprogress'].includes(status)) {
-    return res.status(400).json({ message: 'Invalid status' });
-  }
+      if (!['done', 'canceled', 'pending', 'inprogress'].includes(status)) {
+        return res.status(400).json({ message: 'Invalid status' });
+      }
 
-  try {
-    const result = await donationRequestCollection.updateOne(
-      { _id: new ObjectId(id) },
-      { $set: { donationStatus: status } }
-    );
+      try {
+        const result = await donationRequestCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: { donationStatus: status } }
+        );
 
-    if (result.matchedCount === 0) return res.status(404).json({ message: 'Donation request not found' });
+        if (result.matchedCount === 0) return res.status(404).json({ message: 'Donation request not found' });
 
-    res.json({ message: 'Donation status updated successfully' });
-  } catch (error) {
-    res.status(500).json({ message: 'Error updating donation status', error });
-  }
-});
+        res.json({ message: 'Donation status updated successfully' });
+      } catch (error) {
+        res.status(500).json({ message: 'Error updating donation status', error });
+      }
+    });
+    // donation - requests /: id
+    app.patch('/donation-requests/:id', async (req, res) => {
+      const { id } = req.params;
+
+      if (!ObjectId.isValid(id)) {
+        return res.status(400).json({ message: 'Invalid ID format' });
+      }
+
+      const { recipientName, recipientDistrict, recipientUpazila, donationDate, donationTime, bloodGroup } = req.body;
+      const updateData = { recipientName, recipientDistrict, recipientUpazila, donationDate, donationTime, bloodGroup };
+
+      try {
+        const result = await donationRequestCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updateData }
+        );
+
+        if (result.matchedCount === 0) {
+          return res.status(404).json({ message: 'Donation request not found' });
+        }
+
+        res.json({ message: 'Donation request updated successfully' });
+      } catch (error) {
+        console.error('Error updating donation request:', error.message);
+        res.status(500).json({ message: 'Error updating donation request', error: error.message });
+      }
+    });
+
 
 
     // Delete Donation Request
@@ -503,6 +531,28 @@ async function run() {
         res.status(500).send({ message: 'Failed to update donation request status' });
       }
     });
+    // Update entire Donation Request
+    app.patch('/donation-requests/:id', async (req, res) => {
+      const { id } = req.params;
+      const updateData = req.body;
+
+      try {
+        const result = await donationRequestCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updateData }
+        );
+
+        if (result.matchedCount === 0) {
+          return res.status(404).json({ message: 'Donation request not found' });
+        }
+
+        res.json({ message: 'Donation request updated successfully' });
+      } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Error updating donation request', error });
+      }
+    });
+
 
     // ==========================
     // Delete Donation Request
