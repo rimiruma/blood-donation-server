@@ -57,6 +57,45 @@ async function run() {
       }
     });
 
+    // ============================================
+    // 1️⃣ GET ALL Pending Donation Requests
+    // ============================================
+    app.get('/requests', async (req, res) => {
+      try {
+        const requests = await donationRequestCollection
+          .find({ donationStatus: "pending" })
+          .toArray();
+
+        res.send(requests);
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({ message: "Failed to load donation requests" });
+      }
+    });
+
+
+    // ============================================
+    // 2️⃣ GET SINGLE Donation Request Details
+    // ============================================
+    app.get('/requests/:id', async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        const request = await donationRequestCollection.findOne({
+          _id: new ObjectId(id)
+        });
+
+        if (!request) {
+          return res.status(404).send({ message: "Donation request not found" });
+        }
+
+        res.send(request);
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({ message: "Failed to load request details" });
+      }
+    });
+
     // ==========================
     // Register user
     // ==========================
@@ -235,41 +274,30 @@ async function run() {
       res.send(recentRequests);
     });
 
-
-    // Fetch details of a specific donation request by ID
+    // donation-requests api
     app.get('/donation-requests/:id', async (req, res) => {
       const { id } = req.params;
-      console.log('Request ID:', id)
+      console.log('Request ID:', id);
 
       try {
-        const requestDetails = await donationRequestCollection.findOne(id);
+        const requestDetails = await donationRequestCollection.findOne({
+          _id: new ObjectId(id)
+        });
+
         if (requestDetails) {
-          res.status(200).json(requestDetails);
+          return res.status(200).json(requestDetails);
         } else {
-          res.status(404).json({ message: 'Donation request not found' });
+          return res.status(404).json({ message: 'Donation request not found' });
         }
+
       } catch (error) {
-        res.status(500).json({ message: 'Error fetching donation request details', error });
+        return res.status(500).json({
+          message: 'Error fetching donation request details',
+          error
+        });
       }
     });
 
-
-    // Fetch details of a specific donation request by ID
-    app.get('/donation-requests/:id', async (req, res) => {
-      const { id } = req.params;
-      console.log('Request ID:', id)
-
-      try {
-        const requestDetails = await donationRequestCollection.findOne(id);
-        if (requestDetails) {
-          res.status(200).json(requestDetails);
-        } else {
-          res.status(404).json({ message: 'Donation request not found' });
-        }
-      } catch (error) {
-        res.status(500).json({ message: 'Error fetching donation request details', error });
-      }
-    });
 
     // Update Donation Request Status
     app.patch('/donation-requests/:id/status', async (req, res) => {
